@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Geografía 5º Primaria - Comunidades y Capitales</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Librerías PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap');
+        
+        body { font-family: 'Nunito', sans-serif; background-color: #f0f9ff; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .option-card { transition: all 0.2s; cursor: pointer; }
+        .option-card:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .selected-option { background-color: #3b82f6 !important; color: white !important; border-color: #2563eb !important; }
+        
+        /* Estilos Modal */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 50; 
+            left: 0; top: 0; 
+            width: 100%; height: 100%; 
+            background-color: rgba(0,0,0,0.5);
+            align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            max-width: 90%;
+            width: 500px;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white p-4 shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold">Geografía de España - 5º Primaria</h1>
+                <p class="text-xs text-blue-200">Comunidades Autónomas y Capitales</p>
+            </div>
+            <span class="text-sm bg-blue-800 px-3 py-1 rounded-full hidden md:inline-block">Región de Murcia</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto p-4 flex items-center justify-center">
+        
+        <!-- PANTALLA 1: REGISTRO -->
+        <div id="login-screen" class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md fade-in">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Identificación del Alumno</h2>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Nombre</label>
+                    <input type="text" id="nombre" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Tu nombre">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Primer Apellido</label>
+                    <input type="text" id="apellido" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Tu primer apellido">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Correo Electrónico</label>
+                    <input type="email" id="email" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="tucorreo@ejemplo.com">
+                </div>
+                <div class="p-3 bg-blue-50 text-blue-800 text-xs rounded-lg">
+                    <p>El examen consta de <strong>20 preguntas</strong> sobre:</p>
+                    <ul class="list-disc ml-4 mt-1">
+                        <li>Capitales de Provincia</li>
+                        <li>Comunidades Autónomas</li>
+                    </ul>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-300 mt-4">
+                    Comenzar Examen
+                </button>
+            </form>
+        </div>
+
+        <!-- PANTALLA 2: QUIZ -->
+        <div id="quiz-screen" class="hidden w-full max-w-4xl fade-in pb-20">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+                <!-- Barra de progreso -->
+                <div class="bg-gray-200 h-2 w-full">
+                    <div id="progress-bar" class="bg-green-500 h-2 transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <div class="p-6 md:p-8">
+                    <div class="flex justify-between text-gray-500 text-sm mb-4">
+                        <span id="question-counter" class="font-bold text-blue-600">Pregunta 1 de 20</span>
+                        <span id="timer">Tiempo: 00:00</span>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <!-- Columna Imagen (Apoyo Visual) -->
+                        <div class="w-full md:w-1/3 flex flex-col items-center justify-start">
+                             <div class="w-full aspect-video bg-gray-100 rounded-lg overflow-hidden border border-gray-200 flex items-center justify-center relative group">
+                                <img id="question-image" src="" alt="Mapa de España" class="object-contain w-full h-full p-2" onerror="this.src='https://placehold.co/600x400?text=Mapa+España'">
+                                <div class="absolute bottom-0 left-0 bg-black bg-opacity-50 text-white text-xs p-1 w-full text-center">
+                                    Licencia CC BY-SA
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2 text-center italic">Observa el mapa o imagen si es necesario</p>
+                        </div>
+
+                        <!-- Columna Pregunta -->
+                        <div class="w-full md:w-2/3">
+                            <div class="mb-4">
+                                <span id="question-type-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 mb-2">Tipo Test</span>
+                                <h3 id="question-text" class="text-lg md:text-xl font-bold text-gray-800 leading-tight">
+                                    <!-- Pregunta JS -->
+                                </h3>
+                            </div>
+
+                            <!-- Opciones -->
+                            <div id="options-container" class="space-y-3">
+                                <!-- Opciones JS -->
+                            </div>
+
+                            <!-- Input Respuesta Corta -->
+                            <div id="short-answer-container" class="hidden mt-4">
+                                <input type="text" id="short-answer-input" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-lg focus:outline-none focus:border-blue-500" placeholder="Escribe tu respuesta aquí...">
+                                <p class="text-xs text-gray-500 mt-2">Respeta mayúsculas y tildes (Ej: Madrid, León).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 px-6 py-4 flex justify-end sticky bottom-0 border-t">
+                    <button id="next-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded-lg transition duration-300 shadow-lg">
+                        Siguiente
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA 3: RESULTADOS -->
+        <div id="result-screen" class="hidden w-full max-w-2xl fade-in text-center pb-10">
+            <div class="bg-white p-8 rounded-2xl shadow-xl">
+                <div class="mb-6">
+                    <div id="score-circle" class="w-32 h-32 rounded-full flex items-center justify-center mx-auto mb-4 border-4">
+                        <span id="final-score" class="text-3xl font-bold">0/20</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800">¡Examen Finalizado!</h2>
+                    <p class="text-gray-600 mt-2" id="student-name-display"></p>
+                </div>
+                
+                <p class="mb-6 text-sm text-gray-600 bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                    <strong>¡Bien hecho!</strong><br>
+                    Descarga el informe PDF con tus resultados para tener una copia de tu trabajo.
+                </p>
+                
+                <div class="flex flex-col gap-3 justify-center max-w-md mx-auto">
+                    <button id="download-pdf-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition flex items-center justify-center gap-2">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        Descargar Resultados (PDF)
+                    </button>
+                    
+                    <button onclick="location.reload()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-lg transition mt-4">
+                        Volver al Inicio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Feedback -->
+    <div id="feedback-modal" class="modal">
+        <div class="modal-content">
+            <div id="feedback-icon" class="mb-4 text-4xl">❌</div>
+            <h3 id="feedback-title" class="text-xl font-bold mb-2">Respuesta Incorrecta</h3>
+            <p id="feedback-text" class="text-gray-600 mb-6">La respuesta correcta era: <br><span class="font-bold text-blue-600 text-lg">Madrid</span></p>
+            <button id="close-modal-btn" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">Entendido</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-gray-400 text-center p-4 text-xs mt-auto">
+        <p xmlns:cc="http://creativecommons.org/ns#" >Imágenes y contenido bajo <a href="http://creativecommons.org/licenses/by-sa/4.0/?ref=chooser-v1" target="_blank" class="underline hover:text-white">Licencia Creative Commons Atribución-CompartirIgual 4.0</a>.</p>
+    </footer>
+
+    <script>
+        // --- BANCO DE PREGUNTAS (Geografía España) ---
+        // Tipos: t='short' (Corta), t='test' (Test 4 opciones), t='multiple' (Varios checkbox), t='boolean' (V/F)
+        const questionBank = [
+            // Región de Murcia
+            { t: 'short', q: '¿Cuál es la capital de la Región de Murcia?', a: 'Murcia', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Murcia' },
+            { t: 'boolean', q: 'La Región de Murcia es una comunidad uniprovincial (solo tiene una provincia).', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Provincias+Murcia' },
+            { t: 'multiple', q: 'Selecciona las provincias que limitan con la Región de Murcia.', o: ['Albacete', 'Alicante', 'Almería', 'Badajoz'], a: 'Albacete, Alicante, Almería', cIdx: [0,1,2], img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Limites+Murcia' },
+            
+            // Capitales y Comunidades Generales
+            { t: 'test', q: '¿Cuál es la capital de España?', o: ['Madrid', 'Barcelona', 'Sevilla', 'Valencia'], a: 'Madrid', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Capital+España' },
+            { t: 'short', q: '¿Cuál es la capital de Andalucía?', a: 'Sevilla', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Sur' },
+            { t: 'test', q: 'Santiago de Compostela es la capital de...', o: ['Galicia', 'Asturias', 'Cantabria', 'País Vasco'], a: 'Galicia', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Noroeste' },
+            { t: 'test', q: '¿Qué ciudad es la capital de la Comunidad Valenciana?', o: ['Valencia', 'Alicante', 'Castellón', 'Benidorm'], a: 'Valencia', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Levante' },
+            { t: 'short', q: '¿En qué ciudad se encuentra la capital de Aragón?', a: 'Zaragoza', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Aragon' },
+            { t: 'boolean', q: 'Toledo es la capital de Castilla-La Mancha.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Centro' },
+            { t: 'test', q: 'Mérida es la capital de la comunidad autónoma de...', o: ['Extremadura', 'Andalucía', 'Madrid', 'Murcia'], a: 'Extremadura', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Oeste' },
+            
+            // Islas y Ceuta/Melilla
+            { t: 'multiple', q: '¿Cuáles de estas son islas de las Islas Baleares?', o: ['Mallorca', 'Menorca', 'Ibiza', 'Tenerife'], a: 'Mallorca, Menorca, Ibiza', cIdx: [0,1,2], img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Baleares' },
+            { t: 'test', q: 'Las capitales de Canarias son Santa Cruz de Tenerife y...', o: ['Las Palmas de Gran Canaria', 'Lanzarote', 'Fuerteventura', 'La Gomera'], a: 'Las Palmas de Gran Canaria', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Canarias' },
+            { t: 'boolean', q: 'Ceuta y Melilla son dos ciudades autónomas situadas en el norte de África.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Africa+Norte' },
+            
+            // Norte de España
+            { t: 'short', q: 'Capital del Principado de Asturias.', a: 'Oviedo', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Asturias' },
+            { t: 'test', q: '¿Cuál es la capital del País Vasco (sede del Gobierno)?', o: ['Vitoria', 'Bilbao', 'San Sebastián', 'Pamplona'], a: 'Vitoria', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Pais+Vasco' },
+            { t: 'boolean', q: 'Santander es la capital de Cantabria.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Cantabria' },
+            { t: 'short', q: '¿Cuál es la capital de la Comunidad Foral de Navarra?', a: 'Pamplona', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Navarra' },
+            
+            // Otras
+            { t: 'test', q: 'Logroño es la capital de...', o: ['La Rioja', 'Navarra', 'Aragón', 'Castilla y León'], a: 'La Rioja', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Rioja' },
+            { t: 'test', q: '¿Cuál es la capital de Castilla y León?', o: ['Valladolid', 'Burgos', 'León', 'Salamanca'], a: 'Valladolid', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+CyL' }, // Aunque no es oficial en estatuto, es la sede de las cortes
+            { t: 'boolean', q: 'La capital de Cataluña es Tarragona.', o: ['Verdadero', 'Falso'], a: 'Falso', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Cataluña' },
+            { t: 'multiple', q: 'Selecciona las provincias de la Comunidad Valenciana.', o: ['Castellón', 'Valencia', 'Alicante', 'Murcia'], a: 'Castellón, Valencia, Alicante', cIdx: [0,1,2], img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Provincias+Valencianas' },
+            { t: 'short', q: 'Nombre de la comunidad autónoma formada por las islas del Mediterráneo.', a: 'Islas Baleares', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Islas' },
+            { t: 'test', q: '¿Cuántas Comunidades Autónomas tiene España?', o: ['17', '50', '2', '10'], a: '17', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Politico' },
+            { t: 'boolean', q: 'Madrid es una comunidad autónoma uniprovincial.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Madrid' },
+            { t: 'multiple', q: 'Provincias de Galicia:', o: ['A Coruña', 'Lugo', 'Ourense', 'Pontevedra'], a: 'A Coruña, Lugo, Ourense, Pontevedra', cIdx: [0,1,2,3], img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Provincias+Gallegas' }
+        ];
+
+        // --- ESTADO DE LA APLICACIÓN ---
+        let userData = { nombre: '', apellido: '', email: '' };
+        let currentQuestions = [];
+        let currentQIndex = 0;
+        let userResults = [];
+        let timerInt;
+        let seconds = 0;
+
+        // --- ELEMENTOS DOM ---
+        const els = {
+            login: document.getElementById('login-screen'),
+            quiz: document.getElementById('quiz-screen'),
+            result: document.getElementById('result-screen'),
+            qText: document.getElementById('question-text'),
+            qImg: document.getElementById('question-image'),
+            opts: document.getElementById('options-container'),
+            shortCont: document.getElementById('short-answer-container'),
+            shortIn: document.getElementById('short-answer-input'),
+            next: document.getElementById('next-btn'),
+            modal: document.getElementById('feedback-modal'),
+            modalTitle: document.getElementById('feedback-title'),
+            modalText: document.getElementById('feedback-text'),
+            modalIcon: document.getElementById('feedback-icon'),
+            modalClose: document.getElementById('close-modal-btn'),
+            dlBtn: document.getElementById('download-pdf-btn')
+        };
+
+        // --- INICIALIZACIÓN ---
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            userData.nombre = document.getElementById('nombre').value;
+            userData.apellido = document.getElementById('apellido').value;
+            userData.email = document.getElementById('email').value;
+            initQuiz();
+        });
+
+        function shuffle(array) { return array.sort(() => 0.5 - Math.random()); }
+
+        function initQuiz() {
+            // Seleccionar 20 preguntas aleatorias del banco
+            currentQuestions = shuffle([...questionBank]).slice(0, 20);
+            
+            currentQIndex = 0;
+            userResults = [];
+            seconds = 0;
+            
+            els.login.classList.add('hidden');
+            els.quiz.classList.remove('hidden');
+            
+            startTimer();
+            renderQuestion();
+        }
+
+        function startTimer() {
+            timerInt = setInterval(() => {
+                seconds++;
+                const m = Math.floor(seconds/60).toString().padStart(2,'0');
+                const s = (seconds%60).toString().padStart(2,'0');
+                document.getElementById('timer').innerText = `Tiempo: ${m}:${s}`;
+            }, 1000);
+        }
+
+        function renderQuestion() {
+            const q = currentQuestions[currentQIndex];
+            
+            // Textos
+            document.getElementById('question-counter').innerText = `Pregunta ${currentQIndex+1} de 20`;
+            els.qText.innerText = q.q;
+            els.qImg.src = q.img;
+            
+            // Etiqueta de tipo
+            const types = { 'short': 'Respuesta Corta', 'test': 'Test', 'multiple': 'Opción Múltiple', 'boolean': 'Verdadero/Falso' };
+            document.getElementById('question-type-badge').innerText = types[q.t];
+
+            // Progreso
+            document.getElementById('progress-bar').style.width = `${(currentQIndex/20)*100}%`;
+
+            // Reset UI Inputs
+            els.opts.innerHTML = '';
+            els.shortIn.value = '';
+            els.next.disabled = true;
+            els.next.classList.add('opacity-50', 'cursor-not-allowed');
+
+            if(q.t === 'short') {
+                els.opts.classList.add('hidden');
+                els.shortCont.classList.remove('hidden');
+                els.shortIn.focus();
+                els.shortIn.oninput = () => toggleNext(els.shortIn.value.trim().length > 0);
+            } else {
+                els.shortCont.classList.add('hidden');
+                els.opts.classList.remove('hidden');
+                
+                // Mezclar opciones si no es boolean
+                let displayOps = q.t === 'boolean' ? q.o : shuffle([...q.o]);
+                
+                displayOps.forEach(opt => {
+                    const div = document.createElement('div');
+                    div.className = 'option-card w-full bg-white border-2 border-gray-200 p-3 rounded-lg flex items-center gap-3 hover:border-blue-400';
+                    div.innerHTML = `<div class="w-4 h-4 rounded-full border-2 border-gray-300 flex-shrink-0 check-circle"></div><span>${opt}</span>`;
+                    
+                    div.onclick = () => {
+                        if(q.t === 'multiple') {
+                            div.classList.toggle('selected-option');
+                            const anySelected = document.querySelectorAll('.selected-option').length > 0;
+                            toggleNext(anySelected);
+                            const circle = div.querySelector('.check-circle');
+                            circle.style.backgroundColor = div.classList.contains('selected-option') ? 'white' : 'transparent';
+                        } else {
+                            document.querySelectorAll('.option-card').forEach(el => {
+                                el.classList.remove('selected-option');
+                                el.querySelector('.check-circle').style.backgroundColor = 'transparent';
+                            });
+                            div.classList.add('selected-option');
+                            div.querySelector('.check-circle').style.backgroundColor = 'white';
+                            toggleNext(true);
+                        }
+                    };
+                    els.opts.appendChild(div);
+                });
+            }
+        }
+
+        function toggleNext(enable) {
+            if(enable) {
+                els.next.disabled = false;
+                els.next.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                els.next.disabled = true;
+                els.next.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // Manejador Siguiente
+        els.next.onclick = () => {
+            const q = currentQuestions[currentQIndex];
+            let given = '', isCorrect = false;
+
+            // Recoger respuesta
+            if(q.t === 'short') {
+                given = els.shortIn.value.trim();
+                isCorrect = normalize(given) === normalize(q.a);
+            } else if (q.t === 'multiple') {
+                const selectedEls = Array.from(document.querySelectorAll('.selected-option'));
+                const selectedTexts = selectedEls.map(el => el.innerText.trim());
+                given = selectedTexts.join(', ');
+                
+                const correctArr = q.a.split(', ').map(s => normalize(s));
+                const givenArr = selectedTexts.map(s => normalize(s));
+                
+                // Verificación para multiple: deben estar todas las correctas y ninguna incorrecta
+                isCorrect = (correctArr.length === givenArr.length) && correctArr.every(val => givenArr.includes(val));
+            } else {
+                const sel = document.querySelector('.selected-option');
+                given = sel ? sel.innerText.trim() : '';
+                isCorrect = normalize(given) === normalize(q.a);
+            }
+
+            // Guardar
+            userResults.push({ q: q.q, a: given, right: q.a, ok: isCorrect });
+
+            // Feedback modal si falla
+            if(!isCorrect) {
+                showModal(false, q.a);
+            } else {
+                proceedToNext();
+            }
+        };
+
+        function showModal(isCorrect, rightAnswer) {
+            els.modalIcon.innerText = isCorrect ? '🎉' : '❌';
+            els.modalTitle.innerText = isCorrect ? '¡Correcto!' : '¡Incorrecto!';
+            els.modalTitle.className = isCorrect ? 'text-2xl font-bold text-green-600 mb-2' : 'text-2xl font-bold text-red-600 mb-2';
+            
+            els.modalText.innerHTML = isCorrect 
+                ? 'Muy bien contestado.' 
+                : `La respuesta correcta era:<br><strong class="text-blue-600 text-xl">${rightAnswer}</strong>`;
+            
+            els.modal.style.display = 'flex';
+            
+            els.modalClose.onclick = () => {
+                els.modal.style.display = 'none';
+                proceedToNext();
+            };
+        }
+
+        function proceedToNext() {
+            if(currentQIndex < 19) { // 20 preguntas (0 a 19)
+                currentQIndex++;
+                renderQuestion();
+            } else {
+                finishExam();
+            }
+        }
+
+        function normalize(str) {
+            return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+        }
+
+        function finishExam() {
+            clearInterval(timerInt);
+            els.quiz.classList.add('hidden');
+            els.result.classList.remove('hidden');
+
+            const score = userResults.filter(r => r.ok).length;
+            document.getElementById('final-score').innerText = `${score}/20`;
+            
+            // Color del círculo según nota
+            const color = score >= 10 ? 'border-green-500 text-green-600' : 'border-red-500 text-red-600';
+            document.getElementById('score-circle').className = `w-32 h-32 rounded-full flex items-center justify-center mx-auto mb-4 border-4 ${color}`;
+            
+            document.getElementById('student-name-display').innerText = `${userData.nombre} ${userData.apellido}`;
+            
+            // Asignar evento al botón de descarga
+            els.dlBtn.onclick = generatePDF;
+        }
+
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Header PDF
+            doc.setFillColor(37, 99, 235); // Blue
+            doc.rect(0, 0, 210, 40, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text("Examen Geografía España - 5º Primaria", 105, 18, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text("Comunidades y Capitales", 105, 26, { align: 'center' });
+
+            // Datos Alumno
+            doc.setTextColor(0,0,0);
+            doc.text(`Alumno: ${userData.nombre} ${userData.apellido}`, 14, 50);
+            doc.text(`Email: ${userData.email}`, 14, 56);
+            
+            const score = userResults.filter(r => r.ok).length;
+            doc.setFontSize(16);
+            // Color nota: verde si aprueba (>=10), rojo si suspende
+            doc.setTextColor(score >= 10 ? 0 : 200, score >= 10 ? 128 : 0, 0);
+            doc.text(`Nota Final: ${score} / 20`, 150, 55);
+
+            // Tabla Resultados
+            const body = userResults.map((r, i) => [
+                i+1, 
+                r.q, 
+                r.a, 
+                r.right, 
+                r.ok ? 'Bien' : 'Mal'
+            ]);
+
+            doc.autoTable({
+                startY: 65,
+                head: [['#', 'Pregunta', 'Tu Respuesta', 'Correcta', 'Estado']],
+                body: body,
+                styles: { fontSize: 9 },
+                columnStyles: { 
+                    1: { cellWidth: 70 },
+                    2: { cellWidth: 40 },
+                    3: { cellWidth: 40 }
+                },
+                didParseCell: (data) => {
+                    if (data.section === 'body' && data.column.index === 4) {
+                        data.cell.styles.textColor = data.cell.raw === 'Mal' ? [200,0,0] : [0,128,0];
+                    }
+                }
+            });
+            
+            // Footer Licencia
+            const pageHeight = doc.internal.pageSize.height;
+            doc.setFontSize(8);
+            doc.setTextColor(150);
+            doc.text("Licencia CC BY-SA 4.0 Internacional", 105, pageHeight - 10, null, null, 'center');
+
+            doc.save(`Geografia_${userData.nombre}_${userData.apellido}.pdf`);
+        }
+    </script>
+</body>
+</html>
